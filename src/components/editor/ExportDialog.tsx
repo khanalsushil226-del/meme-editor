@@ -92,16 +92,16 @@ export const ExportDialog = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#09090B]/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/85 p-4"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget && !busy) setExportOpen(false)
       }}
     >
-      <div className="mc-fade-in w-full max-w-3xl overflow-hidden rounded-2xl border border-[#2E2E34] bg-[#18181B] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#2E2E34] px-5 py-3.5">
+      <div className="mc-fade-in w-full max-w-3xl overflow-hidden rounded-lg border border-[#292929] bg-[#111111]">
+        <div className="flex items-center justify-between border-b border-[#292929] px-5 py-3.5">
           <div>
-            <h2 className="text-base font-bold text-[#FAFAFA]">Export Meme</h2>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <h2 className="text-base font-bold text-[#FFFFFF]">Export Meme</h2>
+            <p className="text-[11px] text-[#A3A3A3]">
               All image, text and sticker layers are flattened into your file.
             </p>
           </div>
@@ -110,31 +110,31 @@ export const ExportDialog = () => {
             onClick={() => setExportOpen(false)}
             disabled={busy}
             aria-label="Close export dialog"
-            className="rounded-lg p-1.5 text-[#A1A1AA] transition hover:bg-[#202024] hover:text-[#FAFAFA]"
+            className="rounded-md p-1.5 text-[#A3A3A3] transition hover:bg-[#1A1A1A] hover:text-[#FFFFFF]"
           >
             <X size={18} />
           </button>
         </div>
 
         <div className="grid gap-5 p-5 md:grid-cols-[1.15fr_1fr]">
-          <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-[#2E2E34] bg-[#09090B] p-4">
+          <div className="mc-checkerboard flex min-h-[240px] items-center justify-center rounded-lg border border-[#292929] p-4">
             {previewUrl ? (
               <img
                 src={previewUrl}
                 alt="Export preview"
-                className="max-h-[340px] max-w-full rounded-md object-contain shadow-lg"
+                className="max-h-[340px] max-w-full rounded-sm object-contain"
               />
             ) : (
-              <div className="text-center text-xs text-[#A1A1AA]">
+              <div className="text-center text-xs text-[#A3A3A3]">
                 {project.image ? 'Preparing preview...' : 'No image loaded'}
               </div>
             )}
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-lg border border-[#2E2E34] bg-[#202024] px-3 py-2 text-[11px]">
-              <span className="text-[#A1A1AA]">Output size</span>
-              <span className="font-mono text-[#FAFAFA]">
+            <div className="flex items-center justify-between rounded-lg border border-[#292929] bg-[#1A1A1A] px-3 py-2 text-[11px]">
+              <span className="text-[#A3A3A3]">Output size</span>
+              <span className="font-mono text-[#FFFFFF]">
                 {outputWidth} × {outputHeight} px
               </span>
             </div>
@@ -169,32 +169,32 @@ export const ExportDialog = () => {
                 onChange={(value) => setScale(Number(value))}
                 options={[
                   { value: '0.5', label: '0.5×' },
-                  { value: '1', label: '1×' },
+                  { value: '1', label: '1× (original)' },
                   { value: '2', label: '2×' },
                 ]}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-[#A1A1AA]" htmlFor="export-filename">
+              <label className="text-xs text-[#A3A3A3]" htmlFor="export-filename">
                 File name
               </label>
-              <div className="flex items-center rounded-lg border border-[#2E2E34] bg-[#202024] focus-within:border-[#A855F7]">
+              <div className="flex items-center rounded-lg border border-[#292929] bg-[#1A1A1A] focus-within:border-[#FFFFFF]">
                 <input
                   id="export-filename"
                   value={filename}
                   onChange={(event) => setFilename(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent px-3 py-2 text-xs text-[#FAFAFA] outline-none"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2 text-xs text-[#FFFFFF] outline-none"
                 />
-                <span className="px-3 font-mono text-[11px] text-[#A1A1AA]">
+                <span className="px-3 font-mono text-[11px] text-[#A3A3A3]">
                   .{format === 'png' ? 'png' : 'jpg'}
                 </span>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-lg border border-[#EC4899]/40 bg-[#EC4899]/10 p-2.5 text-[11px] text-[#FAFAFA]">
-                <AlertCircle size={14} className="mt-0.5 shrink-0 text-[#EC4899]" />
+              <div className="flex items-start gap-2 rounded-lg border border-[#FFFFFF] bg-[#1A1A1A] p-2.5 text-[11px] text-[#FFFFFF]">
+                <AlertCircle size={14} className="mt-0.5 shrink-0" />
                 {error}
               </div>
             )}
@@ -203,7 +203,7 @@ export const ExportDialog = () => {
               type="button"
               onClick={handleExport}
               disabled={busy || !project.image}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#A855F7] py-2.5 text-xs font-bold text-[#09090B] transition hover:bg-[#C084FC] disabled:opacity-45"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#FFFFFF] py-2.5 text-xs font-bold text-[#000000] transition hover:bg-[#D4D4D4] disabled:opacity-40"
             >
               {busy ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
               {busy ? 'Rendering...' : 'Download Meme'}

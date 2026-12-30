@@ -15,7 +15,8 @@ export const FilterControls = () => {
     { key: 'brightness', label: 'Brightness', max: 200, unit: '%' },
     { key: 'contrast', label: 'Contrast', max: 200, unit: '%' },
     { key: 'saturation', label: 'Saturation', max: 200, unit: '%' },
-    { key: 'invert', label: 'Inversion', max: 100, unit: '%' },
+    { key: 'invert', label: 'Invert', max: 100, unit: '%' },
+    { key: 'sharpen', label: 'Sharpen', max: 100, unit: '%' },
   ]
 
   const isModified = fields.some((field) => filters[field.key] !== DEFAULT_FILTERS[field.key])
@@ -28,7 +29,7 @@ export const FilterControls = () => {
           type="button"
           onClick={resetFilters}
           disabled={!isModified}
-          className="flex items-center gap-1 text-[10px] text-[#A1A1AA] transition hover:text-[#FAFAFA] disabled:opacity-35"
+          className="flex items-center gap-1 text-[10px] text-[#A3A3A3] transition hover:text-[#FFFFFF] disabled:opacity-35"
         >
           <RotateCcw size={11} />
           Reset
@@ -49,8 +50,8 @@ export const FilterControls = () => {
         ))}
       </div>
 
-      <div className="flex items-start gap-2 rounded-lg border border-[#2E2E34] bg-[#202024] p-2.5 text-[10px] leading-relaxed text-[#A1A1AA]">
-        <SlidersHorizontal size={13} className="mt-0.5 shrink-0 text-[#A855F7]" />
+      <div className="flex items-start gap-2 rounded-lg border border-[#292929] bg-[#1A1A1A] p-2.5 text-[10px] leading-relaxed text-[#A3A3A3]">
+        <SlidersHorizontal size={13} className="mt-0.5 shrink-0 text-[#FFFFFF]" />
         Filters apply to the base image only, keeping your text and stickers crisp.
       </div>
     </div>
@@ -63,17 +64,19 @@ export const DeepFryControls = () => {
   const applyDeepFryPreset = useEditorStore((state) => state.applyDeepFryPreset)
 
   const fields: Array<{ key: keyof typeof deepFry; label: string }> = [
-    { key: 'saturation', label: 'High Saturation' },
+    { key: 'saturation', label: 'Extreme Saturation' },
     { key: 'contrast', label: 'Extreme Contrast' },
     { key: 'sharpen', label: 'Sharpening' },
     { key: 'noise', label: 'Noise' },
     { key: 'pixelation', label: 'Pixelation' },
-    { key: 'colorDistortion', label: 'Color Distortion' },
+    { key: 'compression', label: 'Compression Degradation' },
+    { key: 'colorDistortion', label: 'RGB Distortion' },
+    { key: 'posterize', label: 'Posterization' },
   ]
 
   return (
     <div className="space-y-4">
-      <SectionTitle>Deep Fry Effect</SectionTitle>
+      <SectionTitle>Deep Fry Effects</SectionTitle>
 
       <ToggleField
         label="Enable Deep Fry"
@@ -83,16 +86,16 @@ export const DeepFryControls = () => {
       />
 
       <div className="space-y-1.5">
-        <span className="text-[11px] text-[#A1A1AA]">Quick presets</span>
+        <span className="text-[11px] text-[#A3A3A3]">Quick presets</span>
         <div className="grid grid-cols-2 gap-1.5">
           {Object.keys(DEEP_FRY_PRESETS).map((name) => (
             <button
               key={name}
               type="button"
               onClick={() => applyDeepFryPreset(name)}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#2E2E34] bg-[#202024] px-2 py-2 text-[11px] font-medium text-[#FAFAFA] transition hover:border-[#EC4899] hover:bg-[#EC4899]/10"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#292929] bg-[#1A1A1A] px-2 py-2 text-[11px] font-medium text-[#FFFFFF] transition hover:border-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000]"
             >
-              <Zap size={12} className="text-[#EC4899]" />
+              <Zap size={12} />
               {name}
             </button>
           ))}

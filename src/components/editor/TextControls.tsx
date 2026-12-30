@@ -19,13 +19,15 @@ type TextControlsProps = {
 }
 
 export const TextControls = ({ layer }: TextControlsProps) => {
-  const height = useEditorStore((state) => state.project.height)
+  const { width, height } = useEditorStore((state) => state.project)
   const updateTextLayer = useEditorStore((state) => state.updateTextLayer)
   const duplicateLayer = useEditorStore((state) => state.duplicateLayer)
   const deleteLayer = useEditorStore((state) => state.deleteLayer)
 
   const patch = (changes: Partial<TextLayer>, key?: string) =>
     updateTextLayer(layer.id, changes, key ? `text:${layer.id}:${key}` : undefined)
+
+  const toggleBold = () => patch({ bold: !layer.bold, fontWeight: layer.bold ? 400 : 900 })
 
   return (
     <div className="space-y-4">
@@ -35,16 +37,18 @@ export const TextControls = ({ layer }: TextControlsProps) => {
           <button
             type="button"
             onClick={() => duplicateLayer(layer.id)}
-            title="Duplicate layer"
-            className="rounded-md p-1.5 text-[#A1A1AA] transition hover:bg-[#2E2E34] hover:text-[#FAFAFA]"
+            title="Duplicate layer (Ctrl+D)"
+            aria-label="Duplicate text layer"
+            className="rounded-md p-1.5 text-[#A3A3A3] transition hover:bg-[#1A1A1A] hover:text-[#FFFFFF]"
           >
             <Copy size={14} />
           </button>
           <button
             type="button"
             onClick={() => deleteLayer(layer.id)}
-            title="Delete layer"
-            className="rounded-md p-1.5 text-[#A1A1AA] transition hover:bg-[#EC4899]/20 hover:text-[#EC4899]"
+            title="Delete layer (Delete)"
+            aria-label="Delete text layer"
+            className="rounded-md p-1.5 text-[#A3A3A3] transition hover:bg-[#1A1A1A] hover:text-[#FFFFFF]"
           >
             <Trash2 size={14} />
           </button>
@@ -52,7 +56,7 @@ export const TextControls = ({ layer }: TextControlsProps) => {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs text-[#A1A1AA]" htmlFor="text-content">
+        <label className="text-xs text-[#A3A3A3]" htmlFor="text-content">
           Content
         </label>
         <textarea
@@ -61,19 +65,19 @@ export const TextControls = ({ layer }: TextControlsProps) => {
           value={layer.text}
           onChange={(event) => patch({ text: event.target.value }, 'content')}
           placeholder="Type your meme caption..."
-          className="w-full resize-none rounded-lg border border-[#2E2E34] bg-[#202024] px-3 py-2 text-sm text-[#FAFAFA] outline-none transition placeholder:text-[#52525B] focus:border-[#A855F7]"
+          className="w-full resize-none rounded-lg border border-[#292929] bg-[#1A1A1A] px-3 py-2 text-sm text-[#FFFFFF] outline-none transition placeholder:text-[#666666] focus:border-[#FFFFFF]"
         />
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs text-[#A1A1AA]" htmlFor="text-font">
+        <label className="text-xs text-[#A3A3A3]" htmlFor="text-font">
           Font family
         </label>
         <select
           id="text-font"
           value={layer.fontFamily}
           onChange={(event) => patch({ fontFamily: event.target.value })}
-          className="w-full rounded-lg border border-[#2E2E34] bg-[#202024] px-2.5 py-2 text-xs text-[#FAFAFA] outline-none transition focus:border-[#A855F7]"
+          className="w-full rounded-lg border border-[#292929] bg-[#1A1A1A] px-2.5 py-2 text-xs text-[#FFFFFF] outline-none transition focus:border-[#FFFFFF]"
         >
           {FONTS.map((font) => (
             <option key={font.label} value={font.value}>
@@ -95,28 +99,45 @@ export const TextControls = ({ layer }: TextControlsProps) => {
         onChange={(value) => patch({ fontSize: value / 1000 }, 'size')}
       />
 
+      <div className="space-y-1.5">
+        <span className="text-xs text-[#A3A3A3]">Font weight</span>
+        <Segmented<'400' | '700' | '900'>
+          value={String(layer.fontWeight) as '400' | '700' | '900'}
+          onChange={(value) => {
+            const weight = Number(value) as 400 | 700 | 900
+            patch({ fontWeight: weight, bold: weight >= 700 })
+          }}
+          options={[
+            { value: '400', label: 'Regular' },
+            { value: '700', label: 'Bold' },
+            { value: '900', label: 'Black' },
+          ]}
+        />
+      </div>
+
       <div className="grid grid-cols-3 gap-1.5">
         <button
           type="button"
           onClick={() => patch({ uppercase: !layer.uppercase })}
           title="Uppercase"
-          className={`flex items-center justify-center gap-1 rounded-lg border py-2 text-xs font-medium transition ${
+          className={`flex items-center justify-center gap-1 rounded-lg border py-2 text-xs font-semibold transition ${
             layer.uppercase
-              ? 'border-[#A855F7] bg-[#A855F7]/15 text-[#FAFAFA]'
-              : 'border-[#2E2E34] bg-[#202024] text-[#A1A1AA] hover:text-[#FAFAFA]'
+              ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#000000]'
+              : 'border-[#292929] bg-[#1A1A1A] text-[#A3A3A3] hover:border-[#FFFFFF] hover:text-[#FFFFFF]'
           }`}
         >
-          <CaseUpper size={14} />
+          <CaseUpper size={13} />
           AA
         </button>
         <button
           type="button"
-          onClick={() => patch({ bold: !layer.bold })}
+          onClick={toggleBold}
           title="Bold"
+          aria-pressed={layer.bold}
           className={`flex items-center justify-center rounded-lg border py-2 transition ${
             layer.bold
-              ? 'border-[#A855F7] bg-[#A855F7]/15 text-[#FAFAFA]'
-              : 'border-[#2E2E34] bg-[#202024] text-[#A1A1AA] hover:text-[#FAFAFA]'
+              ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#000000]'
+              : 'border-[#292929] bg-[#1A1A1A] text-[#A3A3A3] hover:border-[#FFFFFF] hover:text-[#FFFFFF]'
           }`}
         >
           <Bold size={15} />
@@ -125,10 +146,11 @@ export const TextControls = ({ layer }: TextControlsProps) => {
           type="button"
           onClick={() => patch({ italic: !layer.italic })}
           title="Italic"
+          aria-pressed={layer.italic}
           className={`flex items-center justify-center rounded-lg border py-2 transition ${
             layer.italic
-              ? 'border-[#A855F7] bg-[#A855F7]/15 text-[#FAFAFA]'
-              : 'border-[#2E2E34] bg-[#202024] text-[#A1A1AA] hover:text-[#FAFAFA]'
+              ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#000000]'
+              : 'border-[#292929] bg-[#1A1A1A] text-[#A3A3A3] hover:border-[#FFFFFF] hover:text-[#FFFFFF]'
           }`}
         >
           <Italic size={15} />
@@ -136,7 +158,7 @@ export const TextControls = ({ layer }: TextControlsProps) => {
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-xs text-[#A1A1AA]">Alignment</span>
+        <span className="text-xs text-[#A3A3A3]">Alignment</span>
         <Segmented<TextAlign>
           value={layer.align}
           onChange={(align) => patch({ align })}
@@ -148,7 +170,27 @@ export const TextControls = ({ layer }: TextControlsProps) => {
         />
       </div>
 
-      <div className="space-y-3 rounded-lg border border-[#2E2E34] bg-[#202024]/60 p-3">
+      <SliderField
+        label="Letter spacing"
+        value={Math.round(layer.letterSpacing * 1000) / 10}
+        min={-5}
+        max={25}
+        step={0.5}
+        unit="%"
+        onChange={(value) => patch({ letterSpacing: value / 1000 }, 'letter-spacing')}
+      />
+
+      <SliderField
+        label="Line height"
+        value={layer.lineHeight}
+        min={0.8}
+        max={2.5}
+        step={0.05}
+        formatValue={(value) => `${value.toFixed(2)}×`}
+        onChange={(value) => patch({ lineHeight: value }, 'line-height')}
+      />
+
+      <div className="space-y-3 rounded-lg border border-[#292929] bg-[#1A1A1A] p-3">
         <ColorField label="Text color" value={layer.color} onChange={(color) => patch({ color })} />
         <ColorField
           label="Stroke color"
@@ -173,7 +215,7 @@ export const TextControls = ({ layer }: TextControlsProps) => {
       />
 
       {layer.shadow && (
-        <div className="space-y-3 rounded-lg border border-[#2E2E34] bg-[#202024]/60 p-3">
+        <div className="space-y-3 rounded-lg border border-[#292929] bg-[#1A1A1A] p-3">
           <ColorField
             label="Shadow color"
             value={layer.shadowColor}
@@ -206,12 +248,28 @@ export const TextControls = ({ layer }: TextControlsProps) => {
         </div>
       )}
 
-      <div className="space-y-3 border-t border-[#2E2E34] pt-3">
+      <div className="space-y-3 border-t border-[#292929] pt-3">
         <SectionTitle>
           <span className="flex items-center gap-1.5">
-            <Type size={12} /> Transform
+            <Type size={12} /> Transform & Position
           </span>
         </SectionTitle>
+        <SliderField
+          label="X position"
+          value={Math.round(layer.x * 100)}
+          min={0}
+          max={100}
+          unit="%"
+          onChange={(value) => patch({ x: value / 100 }, 'x')}
+        />
+        <SliderField
+          label="Y position"
+          value={Math.round(layer.y * 100)}
+          min={0}
+          max={100}
+          unit="%"
+          onChange={(value) => patch({ y: value / 100 }, 'y')}
+        />
         <SliderField
           label="Text box width"
           value={Math.round(layer.width * 100)}
@@ -236,6 +294,7 @@ export const TextControls = ({ layer }: TextControlsProps) => {
           unit="%"
           onChange={(value) => patch({ opacity: value / 100 }, 'opacity')}
         />
+        <p className="text-[10px] text-[#666666]">Canvas: {width} × {height} px</p>
       </div>
     </div>
   )

@@ -8,16 +8,22 @@ import {
   type RefObject,
 } from 'react'
 import { useEditorStore } from '../store/editorStore'
-import type { Layer, ProjectState } from '../types/editor'
+import type { GuideLines, Layer, ProjectState } from '../types/editor'
 import { ensureFontsLoaded, getStickerImageMap, renderComposition } from '../utils/canvasRenderer'
 import { buildFilteredImage, type FilteredImageCache } from '../utils/imageFilters'
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-const cloneProject = (project: ProjectState): ProjectState =>
-  typeof structuredClone === 'function'
-    ? structuredClone(project)
-    : (JSON.parse(JSON.stringify(project)) as ProjectState)
+const cloneProject = (project: ProjectState): ProjectState => ({
+  ...project,
+  image: project.image,
+  imageLayer: { ...project.imageLayer },
+  imageTransform: { ...project.imageTransform, crop: { ...project.imageTransform.crop } },
+  layers: project.layers.map((layer) => ({ ...layer })),
+  selectedLayerIds: [...project.selectedLayerIds],
+  filters: { ...project.filters },
+  deepFry: { ...project.deepFry },
+})
 
 export type InteractionMode = 'move' | 'resize' | 'rotate'
 
@@ -30,9 +36,9 @@ type UseCanvasArgs = {
 export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasArgs) => {
   const project = useEditorStore((state) => state.project)
   const mutateLayer = useEditorStore((state) => state.mutateLayer)
+  const mutateLayers = useEditorStore((state) => state.mutateLayers)
   const commitSnapshot = useEditorStore((state) => state.commitSnapshot)
   const selectLayer = useEditorStore((state) => state.selectLayer)
-  const clearSelection = useEditorStore((state) => state.clearSelection)
 
   const filterCacheRef = useRef<FilteredImageCache>({
     key: '',
@@ -40,6 +46,7 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
   })
   const stickerCacheRef = useRef<Map<string, HTMLImageElement>>(new Map())
   const [isFileDragging, setIsFileDragging] = useState(false)
+  const [guides, setGuides] = useState<GuideLines>({})
 
   useEffect(() => {
     let cancelled = false
@@ -60,14 +67,19 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
   }, [project, canvasRef])
 
   const startInteraction = useCallback(
-    (event: ReactPointerEvent, mode: InteractionMode, layerId: string) => {
+    (event: ReactPointerEvent, mode: InteractionMode, layerId: string, additive = false) => {
       const layer = project.layers.find((item) => item.id === layerId)
       if (!layer || layer.locked) return
       if (event.button !== 0 && event.pointerType === 'mouse') return
-
+      if (mode === 'resize' || mode === 'rotate') {
+        if (event.button !== 0 && event.pointerType === 'mouse') return
+        event.stopPropagation()
+      } else {
+        event.stopPropagation()
+        selectLayer(layerId, additive || event.shiftKey || event.ctrlKey || event.metaKey)
+      }
       event.preventDefault()
-      event.stopPropagation()
-      selectLayer(layerId)
+      if (layer.locked) return
 
       const canvas = canvasRef.current
       if (!canvas) return
@@ -83,6 +95,13 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
         8,
         Math.hypot(startClientX - centerX, startClientY - centerY),
       )
+      const selectedNow = useEditorStore.getState().project.selectedLayerIds
+      const movingIds = selectedNow.includes(layerId) ? selectedNow : [layerId]
+      const startPositions = new Map(
+        project.layers
+          .filter((item) => movingIds.includes(item.id))
+          .map((item) => [item.id, { x: item.x, y: item.y }]),
+      )
       let changed = false
 
       const handleMove = (moveEvent: PointerEvent) => {
@@ -91,9 +110,44 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
         const dy = (moveEvent.clientY - startClientY) / Math.max(0.05, displayScale)
 
         if (mode === 'move') {
-          const x = clamp(startLayer.x + dx / project.width, -0.25, 1.25)
-          const y = clamp(startLayer.y + dy / project.height, -0.25, 1.25)
-          mutateLayer(layerId, (current) => ({ ...current, x, y }))
+          const otherLayers = project.layers.filter(
+            (item) => !movingIds.includes(item.id) && item.visible,
+          )
+          const snapTargetsX = [0.5, ...otherLayers.map((item) => item.x)]
+          const snapTargetsY = [0.5, ...otherLayers.map((item) => item.y)]
+          const threshold = 0.012 / Math.max(0.3, project.imageTransform.scale)
+
+          let nextX = clamp(startLayer.x + dx / project.width, -0.25, 1.25)
+          let nextY = clamp(startLayer.y + dy / project.height, -0.25, 1.25)
+          const closestX = snapTargetsX.reduce(
+            (best, target) =>
+              Math.abs(nextX - target) < Math.abs(nextX - best) ? target : best,
+            snapTargetsX[0],
+          )
+          const closestY = snapTargetsY.reduce(
+            (best, target) =>
+              Math.abs(nextY - target) < Math.abs(nextY - best) ? target : best,
+            snapTargetsY[0],
+          )
+          const guideV = Math.abs(nextX - closestX) < threshold ? closestX : undefined
+          const guideH = Math.abs(nextY - closestY) < threshold ? closestY : undefined
+          if (guideV !== undefined) nextX = guideV
+          if (guideH !== undefined) nextY = guideH
+          setGuides({ vertical: guideV, horizontal: guideH })
+
+          const shiftX = nextX - startLayer.x
+          const shiftY = nextY - startLayer.y
+          mutateLayers((layers) =>
+            layers.map((item) => {
+              const start = startPositions.get(item.id)
+              if (!start) return item
+              return {
+                ...item,
+                x: clamp(start.x + shiftX, -0.25, 1.25),
+                y: clamp(start.y + shiftY, -0.25, 1.25),
+              }
+            }),
+          )
           return
         }
 
@@ -127,6 +181,7 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
         window.removeEventListener('pointermove', handleMove)
         window.removeEventListener('pointerup', handleUp)
         window.removeEventListener('pointercancel', handleUp)
+        setGuides({})
         if (changed) commitSnapshot(snapshot)
       }
 
@@ -134,7 +189,7 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
       window.addEventListener('pointerup', handleUp)
       window.addEventListener('pointercancel', handleUp)
     },
-    [project, displayScale, canvasRef, selectLayer, mutateLayer, commitSnapshot],
+    [project, displayScale, canvasRef, selectLayer, mutateLayer, mutateLayers, commitSnapshot],
   )
 
   const handleDragOver = useCallback((event: ReactDragEvent) => {
@@ -163,9 +218,9 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
 
   return {
     project,
+    guides,
     isFileDragging,
     startInteraction,
-    clearSelection,
     handleDragOver,
     handleDragLeave,
     handleDrop,

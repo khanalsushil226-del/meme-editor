@@ -13,18 +13,26 @@ export const getFilterCacheKey = (project: ProjectState): string =>
     src: project.image?.src ?? null,
     width: project.width,
     height: project.height,
+    crop: project.imageTransform.crop,
     filters: project.filters,
     deepFry: project.deepFry,
   })
 
+const ALL_FILTER_DEFAULTS: FilterSettings = {
+  grayscale: 0,
+  sepia: 0,
+  blur: 0,
+  brightness: 100,
+  contrast: 100,
+  saturation: 100,
+  invert: 0,
+  sharpen: 0,
+}
+
 export const hasActiveAdjustments = (filters: FilterSettings): boolean =>
-  filters.grayscale > 0 ||
-  filters.sepia > 0 ||
-  filters.blur > 0 ||
-  filters.brightness !== 100 ||
-  filters.contrast !== 100 ||
-  filters.saturation !== 100 ||
-  filters.invert > 0
+  (Object.keys(ALL_FILTER_DEFAULTS) as Array<keyof FilterSettings>).some(
+    (key) => filters[key] !== ALL_FILTER_DEFAULTS[key],
+  )
 
 export const hasActiveDeepFry = (deepFry: DeepFrySettings): boolean =>
   deepFry.enabled &&
@@ -33,7 +41,9 @@ export const hasActiveDeepFry = (deepFry: DeepFrySettings): boolean =>
     deepFry.sharpen > 0 ||
     deepFry.noise > 0 ||
     deepFry.pixelation > 0 ||
-    deepFry.colorDistortion > 0)
+    deepFry.colorDistortion > 0 ||
+    deepFry.compression > 0 ||
+    deepFry.posterize > 0)
 
 const buildCssFilter = (filters: FilterSettings, height: number): string => {
   const blurPx = (filters.blur / 100) * (height / 30)
@@ -88,6 +98,33 @@ const applyPixelFallbackFilters = (ctx: CanvasRenderingContext2D, filters: Filte
   ctx.putImageData(imageData, 0, 0)
 }
 
+const applySharpen = (ctx: CanvasRenderingContext2D, w: number, h: number, amount: number) => {
+  const strength = (amount / 100) * 1.9
+  const imageData = ctx.getImageData(0, 0, w, h)
+  const original = new Uint8ClampedArray(imageData.data)
+  const out = imageData.data
+
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y * w + x) * 4
+      for (let c = 0; c < 3; c++) {
+        const avg =
+          (original[i - 4 + c] +
+            original[i + 4 + c] +
+            original[i - w * 4 + c] +
+            original[i + w * 4 + c] +
+            original[i - w * 4 - 4 + c] +
+            original[i - w * 4 + 4 + c] +
+            original[i + w * 4 - 4 + c] +
+            original[i + w * 4 + 4 + c]) /
+          8
+        out[i + c] = clamp(original[i + c] + strength * (original[i + c] - avg), 0, 255)
+      }
+    }
+  }
+  ctx.putImageData(imageData, 0, 0)
+}
+
 const applyPixelation = (ctx: CanvasRenderingContext2D, w: number, h: number, amount: number) => {
   const block = Math.max(2, Math.round((amount / 100) ** 2 * (Math.min(w, h) / 8)))
   const small = document.createElement('canvas')
@@ -102,6 +139,59 @@ const applyPixelation = (ctx: CanvasRenderingContext2D, w: number, h: number, am
   ctx.clearRect(0, 0, w, h)
   ctx.drawImage(small, 0, 0, w, h)
   ctx.imageSmoothingEnabled = true
+}
+
+const applyCompressionArtifacts = (ctx: CanvasRenderingContext2D, w: number, h: number, amount: number) => {
+  const block = Math.max(4, Math.round(4 + (amount / 100) * 28))
+  const imageData = ctx.getImageData(0, 0, w, h)
+  const data = imageData.data
+  const step = Math.max(8, Math.round(8 + (amount / 100) * 48))
+  const halfStep = step / 2
+
+  for (let by = 0; by < h; by += block) {
+    for (let bx = 0; bx < w; bx += block) {
+      let sumR = 0
+      let sumG = 0
+      let sumB = 0
+      let count = 0
+      const maxY = Math.min(h, by + block)
+      const maxX = Math.min(w, bx + block)
+      for (let y = by; y < maxY; y += 2) {
+        for (let x = bx; x < maxX; x += 2) {
+          const i = (y * w + x) * 4
+          sumR += data[i]
+          sumG += data[i + 1]
+          sumB += data[i + 2]
+          count++
+        }
+      }
+      if (!count) continue
+      // Chroma subsampling: share block-average chroma, quantization on luma.
+      const ar = sumR / count
+      const ag = sumG / count
+      const ab = sumB / count
+      const ay = 0.299 * ar + 0.587 * ag + 0.114 * ab
+      const cr = ar - ay
+      const cb = ab - ay
+
+      for (let y = by; y < maxY; y++) {
+        for (let x = bx; x < maxX; x++) {
+          const i = (y * w + x) * 4
+          const yValue = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+          const quantizedY = Math.round(yValue / step) * step
+          const edgeBoost = ((x - bx) % block === 0 || (y - by) % block === 0) ? (amount / 100) * 28 : 0
+          data[i] = clamp(quantizedY + cr + edgeBoost, 0, 255)
+          data[i + 1] = clamp(quantizedY - 0.34 * cr - 0.17 * cb + edgeBoost, 0, 255)
+          data[i + 2] = clamp(quantizedY + cb + edgeBoost, 0, 255)
+          // Occasional block-boundary banding for JPEG-like degradation.
+          if (halfStep && (x - bx) < 2 && (y - by) < 2) {
+            data[i] = clamp(data[i] - amount * 0.12, 0, 255)
+          }
+        }
+      }
+    }
+  }
+  ctx.putImageData(imageData, 0, 0)
 }
 
 const mulberry32 = (seed: number) => {
@@ -123,6 +213,8 @@ const applyDeepFryPixels = (ctx: CanvasRenderingContext2D, w: number, h: number,
   const contrastFactor = 1 + (settings.contrast / 100) * 1.8
   const noiseAmount = (settings.noise / 100) * 110
   const shift = Math.round((settings.colorDistortion / 100) * Math.max(2, w * 0.012))
+  const posterizeLevels = settings.posterize > 0 ? Math.max(2, Math.round(32 - (settings.posterize / 100) * 29)) : 0
+  const posterizeStep = posterizeLevels > 1 ? 255 / (posterizeLevels - 1) : 0
   const rand = mulberry32(1337)
 
   for (let y = 0; y < h; y++) {
@@ -147,6 +239,12 @@ const applyDeepFryPixels = (ctx: CanvasRenderingContext2D, w: number, h: number,
       g = (g - 128) * contrastFactor + 128
       b = (b - 128) * contrastFactor + 128
 
+      if (posterizeStep > 0) {
+        r = Math.round(r / posterizeStep) * posterizeStep
+        g = Math.round(g / posterizeStep) * posterizeStep
+        b = Math.round(b / posterizeStep) * posterizeStep
+      }
+
       if (noiseAmount > 0) {
         r += (rand() - 0.5) * noiseAmount
         g += (rand() - 0.5) * noiseAmount
@@ -162,30 +260,7 @@ const applyDeepFryPixels = (ctx: CanvasRenderingContext2D, w: number, h: number,
   ctx.putImageData(imageData, 0, 0)
 
   if (settings.sharpen > 0) {
-    const sharpenData = ctx.getImageData(0, 0, w, h)
-    const original = new Uint8ClampedArray(sharpenData.data)
-    const out = sharpenData.data
-    const strength = (settings.sharpen / 100) * 1.9
-
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const i = (y * w + x) * 4
-        for (let c = 0; c < 3; c++) {
-          const avg =
-            (original[i - 4 + c] +
-              original[i + 4 + c] +
-              original[i - w * 4 + c] +
-              original[i + w * 4 + c] +
-              original[i - w * 4 - 4 + c] +
-              original[i - w * 4 + 4 + c] +
-              original[i + w * 4 - 4 + c] +
-              original[i + w * 4 + 4 + c]) /
-            8
-          out[i + c] = clamp(original[i + c] + strength * (original[i + c] - avg), 0, 255)
-        }
-      }
-    }
-    ctx.putImageData(sharpenData, 0, 0)
+    applySharpen(ctx, w, h, settings.sharpen)
   }
 }
 
@@ -198,30 +273,48 @@ export const buildFilteredImage = async (
   if (cache && cache.key === key) return cache.canvas
 
   const image = await loadImage(project.image.src)
-  const { width, height } = project
+  const { width, height, imageTransform } = project
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
 
+  const crop = imageTransform.crop
+  const sx = crop.x * image.naturalWidth
+  const sy = crop.y * image.naturalHeight
+  const sw = Math.max(1, crop.width * image.naturalWidth)
+  const sh = Math.max(1, crop.height * image.naturalHeight)
+
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, sx, sy, sw, sh, 0, 0, width, height)
 
   if ('filter' in ctx && hasActiveAdjustments(project.filters)) {
+    const intermediate = document.createElement('canvas')
+    intermediate.width = width
+    intermediate.height = height
+    intermediate.getContext('2d')?.drawImage(canvas, 0, 0)
+    ctx.clearRect(0, 0, width, height)
     ctx.filter = buildCssFilter(project.filters, height)
-    ctx.drawImage(image, 0, 0, width, height)
+    ctx.drawImage(intermediate, 0, 0)
     ctx.filter = 'none'
   } else {
-    ctx.drawImage(image, 0, 0, width, height)
     if (hasActiveAdjustments(project.filters)) {
       applyPixelFallbackFilters(ctx, project.filters, width, height)
     }
   }
 
+  if (project.filters.sharpen > 0) {
+    applySharpen(ctx, width, height, project.filters.sharpen)
+  }
+
   if (hasActiveDeepFry(project.deepFry)) {
     if (project.deepFry.pixelation > 0) {
       applyPixelation(ctx, width, height, project.deepFry.pixelation)
+    }
+    if (project.deepFry.compression > 0) {
+      applyCompressionArtifacts(ctx, width, height, project.deepFry.compression)
     }
     applyDeepFryPixels(ctx, width, height, project.deepFry)
   }

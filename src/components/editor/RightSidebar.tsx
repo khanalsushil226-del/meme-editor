@@ -1,7 +1,8 @@
-import { Flame, Image as ImageIcon, SlidersHorizontal, Type, Upload } from 'lucide-react'
+import { Flame, Image as ImageIcon, Layers3, SlidersHorizontal, Type } from 'lucide-react'
 import { hasActiveAdjustments, hasActiveDeepFry } from '../../utils/imageFilters'
 import { useEditorStore } from '../../store/editorStore'
-import { SectionTitle, SliderField, ToggleField } from '../ui/Controls'
+import { SectionTitle, SliderField } from '../ui/Controls'
+import { ImageControls } from './ImageControls'
 import { LayerList } from './LayerList'
 import { StickerControls } from './StickerControls'
 import { TextControls } from './TextControls'
@@ -10,15 +11,18 @@ export const RightSidebar = () => {
   const project = useEditorStore((state) => state.project)
   const setActiveTab = useEditorStore((state) => state.setActiveTab)
   const updateFilters = useEditorStore((state) => state.updateFilters)
-  const updateDeepFry = useEditorStore((state) => state.updateDeepFry)
 
   const selectedLayer = project.layers.find((layer) => layer.id === project.selectedLayerId)
+  const multiSelect = project.selectedLayerIds.length > 1
   const filtersActive = hasActiveAdjustments(project.filters)
   const deepFryActive = hasActiveDeepFry(project.deepFry)
 
   let title = 'Canvas Settings'
   let Icon = SlidersHorizontal
-  if (selectedLayer?.type === 'text') {
+  if (multiSelect) {
+    title = 'Multiple Layers'
+    Icon = Layers3
+  } else if (selectedLayer?.type === 'text') {
     title = 'Text Layer'
     Icon = Type
   } else if (selectedLayer?.type === 'sticker') {
@@ -30,14 +34,14 @@ export const RightSidebar = () => {
   }
 
   return (
-    <aside className="flex h-full min-h-0 flex-col rounded-xl border border-[#2E2E34] bg-[#18181B]">
-      <div className="flex items-center gap-2 border-b border-[#2E2E34] px-3 py-3">
-        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#A855F7]/15 text-[#C084FC]">
+    <aside className="flex h-full min-h-0 flex-col border border-[#292929] bg-[#111111]">
+      <div className="flex items-center gap-2.5 border-b border-[#292929] px-3 py-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#FFFFFF] bg-[#FFFFFF] text-[#000000]">
           <Icon size={15} />
         </span>
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-[#FAFAFA]">{title}</div>
-          <div className="font-mono text-[10px] text-[#A1A1AA]">
+          <div className="truncate text-xs font-bold text-[#FFFFFF]">{title}</div>
+          <div className="font-mono text-[10px] text-[#A3A3A3]">
             {project.width} × {project.height} px
           </div>
         </div>
@@ -48,36 +52,27 @@ export const RightSidebar = () => {
 
         {selectedLayer?.type === 'sticker' && <StickerControls layer={selectedLayer} />}
 
-        {!selectedLayer && (
+        {(multiSelect || (!selectedLayer && project.selection !== 'image')) && (
           <div className="space-y-4">
             {project.image && (
-              <div className="flex items-center gap-3 rounded-lg border border-[#2E2E34] bg-[#202024] p-2.5">
+              <div className="flex items-center gap-2.5 rounded-lg border border-[#292929] bg-[#1A1A1A] p-2.5">
                 <img
                   src={project.image.src}
                   alt={project.image.name}
-                  className="h-12 w-12 rounded-md border border-[#3F3F46] object-cover"
+                  className="h-11 w-11 rounded border border-[#292929] object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-medium text-[#FAFAFA]">
+                  <div className="truncate text-xs font-medium text-[#FFFFFF]">
                     {project.image.name}
                   </div>
-                  <div className="text-[10px] text-[#A1A1AA]">
+                  <div className="text-[10px] text-[#A3A3A3]">
                     {project.image.templateId ? 'Meme template' : 'Uploaded image'}
                   </div>
                 </div>
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('upload')}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#2E2E34] bg-[#202024] py-2 text-xs font-medium text-[#FAFAFA] transition hover:border-[#A855F7]"
-            >
-              <Upload size={14} />
-              {project.image ? 'Replace image' : 'Upload image'}
-            </button>
-
-            <div className="space-y-3 rounded-lg border border-[#2E2E34] bg-[#202024]/60 p-3">
+            <div className="space-y-3 rounded-lg border border-[#292929] bg-[#1A1A1A] p-3">
               <SectionTitle>Quick Adjustments</SectionTitle>
               <SliderField
                 label="Brightness"
@@ -103,11 +98,6 @@ export const RightSidebar = () => {
                 unit="%"
                 onChange={(saturation) => updateFilters({ saturation }, 'quick:saturation')}
               />
-              <ToggleField
-                label="Deep Fry"
-                checked={project.deepFry.enabled}
-                onChange={(enabled) => updateDeepFry({ enabled })}
-              />
             </div>
 
             <div className="grid grid-cols-2 gap-1.5">
@@ -116,8 +106,8 @@ export const RightSidebar = () => {
                 onClick={() => setActiveTab('filters')}
                 className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-[11px] font-medium transition ${
                   filtersActive
-                    ? 'border-[#A855F7]/60 bg-[#A855F7]/10 text-[#C084FC]'
-                    : 'border-[#2E2E34] bg-[#202024] text-[#A1A1AA] hover:text-[#FAFAFA]'
+                    ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#000000]'
+                    : 'border-[#292929] bg-[#1A1A1A] text-[#A3A3A3] hover:border-[#FFFFFF] hover:text-[#FFFFFF]'
                 }`}
               >
                 <SlidersHorizontal size={13} />
@@ -128,8 +118,8 @@ export const RightSidebar = () => {
                 onClick={() => setActiveTab('effects')}
                 className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-[11px] font-medium transition ${
                   deepFryActive
-                    ? 'border-[#EC4899]/60 bg-[#EC4899]/10 text-[#EC4899]'
-                    : 'border-[#2E2E34] bg-[#202024] text-[#A1A1AA] hover:text-[#FAFAFA]'
+                    ? 'border-[#FFFFFF] bg-[#FFFFFF] text-[#000000]'
+                    : 'border-[#292929] bg-[#1A1A1A] text-[#A3A3A3] hover:border-[#FFFFFF] hover:text-[#FFFFFF]'
                 }`}
               >
                 <Flame size={13} />
@@ -139,7 +129,9 @@ export const RightSidebar = () => {
           </div>
         )}
 
-        <div className="border-t border-[#2E2E34] pt-4">
+        {!multiSelect && !selectedLayer && project.selection === 'image' && <ImageControls />}
+
+        <div className="border-t border-[#292929] pt-4">
           <LayerList />
         </div>
       </div>

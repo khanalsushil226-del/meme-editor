@@ -25,8 +25,8 @@ export const SliderField = ({
 }: SliderFieldProps) => (
   <div className="space-y-1.5">
     <div className="flex items-center justify-between text-xs">
-      <span className="text-[#A1A1AA]">{label}</span>
-      <span className="font-mono text-[#FAFAFA] tabular-nums">
+      <span className="text-[#A3A3A3]">{label}</span>
+      <span className="font-mono text-[#FFFFFF] tabular-nums">
         {formatValue ? formatValue(value) : `${value}${unit}`}
       </span>
     </div>
@@ -54,21 +54,21 @@ export const ToggleField = ({ label, checked, onChange, hint }: ToggleFieldProps
   <button
     type="button"
     onClick={() => onChange(!checked)}
-    className="flex w-full items-center justify-between gap-3 rounded-lg border border-[#2E2E34] bg-[#202024] px-3 py-2 text-left transition hover:border-[#A855F7]/60"
+    className="flex w-full items-center justify-between gap-3 rounded-lg border border-[#292929] bg-[#1A1A1A] px-3 py-2 text-left transition hover:border-[#666666]"
     aria-pressed={checked}
   >
     <span className="min-w-0">
-      <span className="block text-xs font-medium text-[#FAFAFA]">{label}</span>
-      {hint && <span className="block text-[10px] text-[#A1A1AA]">{hint}</span>}
+      <span className="block text-xs font-medium text-[#FFFFFF]">{label}</span>
+      {hint && <span className="block text-[10px] text-[#A3A3A3]">{hint}</span>}
     </span>
     <span
       className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-        checked ? 'bg-[#A855F7]' : 'bg-[#3F3F46]'
+        checked ? 'bg-[#FFFFFF]' : 'bg-[#292929]'
       }`}
     >
       <span
-        className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#FAFAFA] transition-transform ${
-          checked ? 'translate-x-4.5' : 'translate-x-0.5'
+        className={`absolute top-0.5 h-4 w-4 rounded-full transition-transform ${
+          checked ? 'translate-x-4.5 bg-[#000000]' : 'translate-x-0.5 bg-[#A3A3A3]'
         }`}
       />
     </span>
@@ -85,10 +85,10 @@ type ColorFieldProps = {
 export const ColorField = ({ label, value, onChange, showSwatches = true }: ColorFieldProps) => (
   <div className="space-y-2">
     <div className="flex items-center justify-between">
-      <span className="text-xs text-[#A1A1AA]">{label}</span>
+      <span className="text-xs text-[#A3A3A3]">{label}</span>
       <div className="flex items-center gap-2">
-        <span className="font-mono text-[10px] uppercase text-[#A1A1AA]">{value}</span>
-        <label className="relative h-7 w-7 cursor-pointer overflow-hidden rounded-md border border-[#3F3F46]">
+        <span className="font-mono text-[10px] uppercase text-[#A3A3A3]">{value}</span>
+        <label className="relative h-7 w-7 cursor-pointer overflow-hidden rounded-md border border-[#666666]">
           <span className="block h-full w-full" style={{ backgroundColor: value }} />
           <input
             type="color"
@@ -111,15 +111,15 @@ export const ColorField = ({ label, value, onChange, showSwatches = true }: Colo
             onClick={() => onChange(swatch)}
             className={`flex h-5 w-5 items-center justify-center rounded border transition hover:scale-110 ${
               value.toLowerCase() === swatch.toLowerCase()
-                ? 'border-[#A855F7] ring-1 ring-[#A855F7]'
-                : 'border-[#3F3F46]'
+                ? 'border-[#FFFFFF] ring-1 ring-[#FFFFFF]'
+                : 'border-[#404040]'
             }`}
             style={{ backgroundColor: swatch }}
           >
             {value.toLowerCase() === swatch.toLowerCase() && (
               <Check
                 size={11}
-                className={swatch === '#FAFAFA' || swatch === '#FACC15' ? 'text-[#09090B]' : 'text-[#FAFAFA]'}
+                className={swatch === '#FFFFFF' || swatch === '#D4D4D4' ? 'text-[#000000]' : 'text-[#FFFFFF]'}
               />
             )}
           </button>
@@ -131,7 +131,7 @@ export const ColorField = ({ label, value, onChange, showSwatches = true }: Colo
 
 export const SectionTitle = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
   <div className="flex items-center justify-between gap-2">
-    <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A1A1AA]">
+    <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A3A3A3]">
       {children}
     </h3>
     {action}
@@ -145,7 +145,7 @@ type SegmentedProps<T extends string> = {
 }
 
 export const Segmented = <T extends string>({ options, value, onChange }: SegmentedProps<T>) => (
-  <div className="flex rounded-lg border border-[#2E2E34] bg-[#18181B] p-0.5">
+  <div className="flex rounded-lg border border-[#292929] bg-[#0A0A0A] p-0.5">
     {options.map((option) => (
       <button
         key={option.value}
@@ -154,12 +154,37 @@ export const Segmented = <T extends string>({ options, value, onChange }: Segmen
         onClick={() => onChange(option.value)}
         className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition ${
           value === option.value
-            ? 'bg-[#A855F7] text-[#FAFAFA]'
-            : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+            ? 'bg-[#FFFFFF] text-[#000000]'
+            : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
         }`}
       >
         {option.label}
       </button>
     ))}
   </div>
+)
+
+type IconButtonProps = {
+  title: string
+  onClick: () => void
+  disabled?: boolean
+  active?: boolean
+  children: ReactNode
+}
+
+export const IconButton = ({ title, onClick, disabled, active, children }: IconButtonProps) => (
+  <button
+    type="button"
+    title={title}
+    aria-label={title}
+    onClick={onClick}
+    disabled={disabled}
+    className={`rounded-md p-1.5 transition disabled:opacity-30 ${
+      active
+        ? 'bg-[#FFFFFF] text-[#000000]'
+        : 'text-[#A3A3A3] hover:bg-[#1A1A1A] hover:text-[#FFFFFF]'
+    }`}
+  >
+    {children}
+  </button>
 )

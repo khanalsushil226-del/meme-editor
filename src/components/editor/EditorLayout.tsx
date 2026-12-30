@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useEditorStore } from '../../store/editorStore'
+import { useViewStore } from '../../store/viewStore'
 import { CanvasWorkspace } from './CanvasWorkspace'
 import { EditorToolbar } from './EditorToolbar'
 import { ExportDialog } from './ExportDialog'
@@ -29,19 +30,19 @@ const ConfirmDialog = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#09090B]/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/85 p-4"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) setConfirmAction(null)
       }}
     >
-      <div className="mc-fade-in w-full max-w-sm rounded-2xl border border-[#2E2E34] bg-[#18181B] p-5 shadow-2xl">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EC4899]/15 text-[#EC4899]">
+      <div className="mc-fade-in w-full max-w-sm rounded-lg border border-[#292929] bg-[#111111] p-5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#FFFFFF] bg-[#FFFFFF] text-[#000000]">
           <AlertTriangle size={20} />
         </div>
-        <h2 className="mt-3 text-base font-bold text-[#FAFAFA]">
+        <h2 className="mt-3 text-base font-bold text-[#FFFFFF]">
           {isNew ? 'Start a new project?' : 'Reset this project?'}
         </h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+        <p className="mt-1.5 text-xs leading-relaxed text-[#A3A3A3]">
           {isNew
             ? 'This clears your current image, layers and adjustments. Export first if you want to keep a copy.'
             : 'This restores the starter template and clears all edits, layers and effects.'}
@@ -50,14 +51,14 @@ const ConfirmDialog = () => {
           <button
             type="button"
             onClick={() => setConfirmAction(null)}
-            className="rounded-lg border border-[#2E2E34] bg-[#202024] px-3.5 py-2 text-xs font-medium text-[#FAFAFA] transition hover:border-[#A855F7]"
+            className="rounded-md border border-[#292929] bg-[#1A1A1A] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] transition hover:border-[#FFFFFF]"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={executeConfirm}
-            className="rounded-lg bg-[#EC4899] px-3.5 py-2 text-xs font-bold text-[#09090B] transition hover:bg-[#F472B6]"
+            className="rounded-md bg-[#FFFFFF] px-3.5 py-2 text-xs font-bold text-[#000000] transition hover:bg-[#D4D4D4]"
           >
             {isNew ? 'New Project' : 'Reset Project'}
           </button>
@@ -79,22 +80,16 @@ const ToastBanner = () => {
 
   if (!toast) return null
   const Icon = toast.tone === 'error' ? AlertTriangle : toast.tone === 'success' ? CheckCircle2 : Info
-  const iconColor =
-    toast.tone === 'error'
-      ? 'text-[#EC4899]'
-      : toast.tone === 'success'
-        ? 'text-[#22C55E]'
-        : 'text-[#A855F7]'
 
   return (
-    <div className="mc-fade-in fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border border-[#2E2E34] bg-[#202024] px-3.5 py-2.5 shadow-2xl">
-      <Icon size={16} className={`shrink-0 ${iconColor}`} />
-      <span className="text-xs text-[#FAFAFA]">{toast.message}</span>
+    <div className="mc-fade-in fixed bottom-12 right-4 z-50 flex max-w-sm items-center gap-2.5 rounded-lg border border-[#292929] bg-[#1A1A1A] px-3.5 py-2.5">
+      <Icon size={15} className="shrink-0 text-[#FFFFFF]" />
+      <span className="text-xs text-[#FFFFFF]">{toast.message}</span>
       <button
         type="button"
         onClick={dismissToast}
         aria-label="Dismiss notification"
-        className="ml-1 rounded p-0.5 text-[#A1A1AA] hover:text-[#FAFAFA]"
+        className="ml-1 rounded p-0.5 text-[#A3A3A3] hover:text-[#FFFFFF]"
       >
         <X size={13} />
       </button>
@@ -109,16 +104,16 @@ const DraftBanner = () => {
 
   if (!savedDraft) return null
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#A855F7]/30 bg-[#A855F7]/10 px-3 py-1.5 text-[11px] text-[#FAFAFA]">
+    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#292929] bg-[#1A1A1A] px-3 py-1.5 text-[11px] text-[#FFFFFF]">
       <span className="flex items-center gap-2 truncate">
-        <RotateCcw size={13} className="shrink-0 text-[#C084FC]" />
+        <RotateCcw size={13} className="shrink-0" />
         <span className="truncate">Found an earlier editing session.</span>
       </span>
       <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={restoreDraft}
-          className="rounded-md bg-[#A855F7] px-2.5 py-1 text-[10px] font-bold text-[#09090B] transition hover:bg-[#C084FC]"
+          className="rounded bg-[#FFFFFF] px-2.5 py-1 text-[10px] font-bold text-[#000000] transition hover:bg-[#D4D4D4]"
         >
           Restore
         </button>
@@ -126,7 +121,7 @@ const DraftBanner = () => {
           type="button"
           onClick={dismissDraft}
           aria-label="Dismiss draft"
-          className="rounded p-1 text-[#A1A1AA] hover:text-[#FAFAFA]"
+          className="rounded p-1 text-[#A3A3A3] hover:text-[#FFFFFF]"
         >
           <X size={13} />
         </button>
@@ -135,20 +130,66 @@ const DraftBanner = () => {
   )
 }
 
+const StatusBar = () => {
+  const project = useEditorStore((state) => state.project)
+  const fitScale = useViewStore((state) => state.fitScale)
+  const zoomFactor = useViewStore((state) => state.zoomFactor)
+  const selectedLayer = project.layers.find((layer) => layer.id === project.selectedLayerId)
+  const selectionLabel =
+    project.selectedLayerIds.length > 1
+      ? `${project.selectedLayerIds.length} layers selected`
+      : selectedLayer
+        ? selectedLayer.name
+        : project.selection === 'image'
+          ? project.imageLayer.name
+          : 'None'
+
+  return (
+    <footer className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-[#292929] bg-[#0A0A0A] px-3 font-mono text-[10px] text-[#A3A3A3]">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="shrink-0">
+          {project.width} × {project.height} px
+        </span>
+        <span className="hidden shrink-0 sm:inline">
+          Zoom {Math.round(fitScale * zoomFactor * 100)}%
+        </span>
+      </div>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="truncate">Selected: {selectionLabel}</span>
+        <span className="shrink-0">
+          Layers {project.layers.length + (project.image ? 1 : 0)}
+        </span>
+      </div>
+    </footer>
+  )
+}
+
 export const EditorLayout = () => {
   const isDesktop = useMediaQuery('(min-width: 1024px)')
+  const leftOpen = useViewStore((state) => state.leftOpen)
+  const rightOpen = useViewStore((state) => state.rightOpen)
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('canvas')
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#09090B] text-[#FAFAFA]">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#000000] text-[#FFFFFF]">
       <EditorToolbar />
       <DraftBanner />
 
       {isDesktop ? (
-        <main className="grid min-h-0 flex-1 grid-cols-[256px_minmax(0,1fr)_288px] gap-3 p-3">
-          <LeftSidebar />
-          <CanvasWorkspace />
-          <RightSidebar />
+        <main className="flex min-h-0 flex-1 gap-2 p-2">
+          {leftOpen && (
+            <div className="w-[264px] shrink-0">
+              <LeftSidebar />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <CanvasWorkspace />
+          </div>
+          {rightOpen && (
+            <div className="w-[300px] shrink-0">
+              <RightSidebar />
+            </div>
+          )}
         </main>
       ) : (
         <>
@@ -159,7 +200,7 @@ export const EditorLayout = () => {
           </main>
 
           <nav
-            className="flex h-14 shrink-0 items-center justify-around border-t border-[#2E2E34] bg-[#18181B] px-2"
+            className="flex h-14 shrink-0 items-center justify-around border-t border-[#292929] bg-[#111111] px-2"
             aria-label="Editor panels"
           >
             {[
@@ -174,8 +215,8 @@ export const EditorLayout = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setMobilePanel(item.id)}
-                  className={`flex flex-col items-center gap-1 rounded-lg px-5 py-1.5 text-[10px] font-medium transition ${
-                    active ? 'text-[#C084FC]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  className={`flex flex-col items-center gap-1 rounded-lg px-5 py-1.5 text-[10px] font-semibold uppercase tracking-wide transition ${
+                    active ? 'text-[#FFFFFF]' : 'text-[#666666] hover:text-[#FFFFFF]'
                   }`}
                 >
                   <Icon size={18} />
@@ -187,6 +228,7 @@ export const EditorLayout = () => {
         </>
       )}
 
+      <StatusBar />
       <ExportDialog />
       <ConfirmDialog />
       <ToastBanner />

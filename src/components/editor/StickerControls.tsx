@@ -20,7 +20,8 @@ export const StickerControls = ({ layer }: { layer: StickerLayer }) => {
             type="button"
             onClick={() => duplicateLayer(layer.id)}
             title="Duplicate sticker"
-            className="rounded-md p-1.5 text-[#A1A1AA] transition hover:bg-[#2E2E34] hover:text-[#FAFAFA]"
+            aria-label="Duplicate sticker"
+            className="rounded-md p-1.5 text-[#A3A3A3] transition hover:bg-[#1A1A1A] hover:text-[#FFFFFF]"
           >
             <Copy size={14} />
           </button>
@@ -28,7 +29,8 @@ export const StickerControls = ({ layer }: { layer: StickerLayer }) => {
             type="button"
             onClick={() => deleteLayer(layer.id)}
             title="Delete sticker"
-            className="rounded-md p-1.5 text-[#A1A1AA] transition hover:bg-[#EC4899]/20 hover:text-[#EC4899]"
+            aria-label="Delete sticker"
+            className="rounded-md p-1.5 text-[#A3A3A3] transition hover:bg-[#1A1A1A] hover:text-[#FFFFFF]"
           >
             <Trash2 size={14} />
           </button>
@@ -36,11 +38,11 @@ export const StickerControls = ({ layer }: { layer: StickerLayer }) => {
       </div>
 
       {definition && (
-        <div className="flex items-center gap-3 rounded-lg border border-[#2E2E34] bg-[#202024] p-3">
+        <div className="flex items-center gap-3 rounded-lg border border-[#292929] bg-[#1A1A1A] p-3">
           <img src={definition.src} alt={definition.name} className="h-12 w-12 object-contain" />
           <div>
-            <div className="text-sm font-semibold text-[#FAFAFA]">{definition.name}</div>
-            <div className="text-[11px] text-[#A1A1AA]">{Math.round(layer.size * height)} px</div>
+            <div className="text-sm font-semibold text-[#FFFFFF]">{definition.name}</div>
+            <div className="text-[11px] text-[#A3A3A3]">{Math.round(layer.size * height)} px</div>
           </div>
         </div>
       )}
@@ -54,6 +56,26 @@ export const StickerControls = ({ layer }: { layer: StickerLayer }) => {
         unit="%"
         onChange={(value) =>
           updateStickerLayer(layer.id, { size: value / 1000 }, `sticker:${layer.id}:size`)
+        }
+      />
+      <SliderField
+        label="X position"
+        value={Math.round(layer.x * 100)}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={(value) =>
+          updateStickerLayer(layer.id, { x: value / 100 }, `sticker:${layer.id}:x`)
+        }
+      />
+      <SliderField
+        label="Y position"
+        value={Math.round(layer.y * 100)}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={(value) =>
+          updateStickerLayer(layer.id, { y: value / 100 }, `sticker:${layer.id}:y`)
         }
       />
       <SliderField
@@ -86,7 +108,7 @@ export const StickerControls = ({ layer }: { layer: StickerLayer }) => {
       <button
         type="button"
         onClick={() => updateStickerLayer(layer.id, { flipX: !layer.flipX })}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#2E2E34] bg-[#202024] py-2 text-xs text-[#A1A1AA] transition hover:border-[#A855F7] hover:text-[#FAFAFA]"
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#292929] bg-[#1A1A1A] py-2 text-xs text-[#A3A3A3] transition hover:border-[#FFFFFF] hover:text-[#FFFFFF]"
       >
         <FlipHorizontal2 size={14} />
         Mirror sticker
