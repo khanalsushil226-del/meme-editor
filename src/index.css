@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #09090B;
+  --color-surface: #18181B;
+  --color-card: #202024;
+  --color-line: #2E2E34;
+  --color-accent: #A855F7;
+  --color-pink: #EC4899;
+  --color-ink: #FAFAFA;
+  --color-muted: #A1A1AA;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: #09090B;
+    color: #FAFAFA;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3F3F46 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #3F3F46;
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.mc-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #3F3F46;
+  outline: none;
+  cursor: pointer;
+}
+
+.mc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #A855F7;
+  border: 2px solid #FAFAFA;
+  box-shadow: 0 0 0 2px #18181B;
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.mc-range::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  background: #C084FC;
+}
+
+.mc-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #A855F7;
+  border: 2px solid #FAFAFA;
+  box-shadow: 0 0 0 2px #18181B;
+}
+
+.mc-checkerboard {
+  background-color: #18181B;
+  background-image:
+    linear-gradient(45deg, #202024 25%, transparent 25%),
+    linear-gradient(-45deg, #202024 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #202024 75%),
+    linear-gradient(-45deg, transparent 75%, #202024 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.mc-canvas-shadow {
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.mc-fade-in {
+  animation: mc-fade-in 140ms ease-out;
+}
+
+@keyframes mc-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
