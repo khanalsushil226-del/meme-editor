@@ -6,6 +6,7 @@ export type FilterSettings = {
   contrast: number
   saturation: number
   invert: number
+  sharpen: number
 }
 
 export type DeepFrySettings = {
@@ -16,6 +17,8 @@ export type DeepFrySettings = {
   noise: number
   pixelation: number
   colorDistortion: number
+  compression: number
+  posterize: number
 }
 
 export type TextAlign = 'left' | 'center' | 'right'
@@ -40,6 +43,9 @@ export type TextLayer = BaseLayer & {
   fontSize: number
   /** Wrap width as a fraction of canvas width */
   width: number
+  fontWeight: 400 | 700 | 900
+  letterSpacing: number
+  lineHeight: number
   color: string
   strokeColor: string
   /** Stroke width as a fraction of font size */
@@ -73,18 +79,50 @@ export type ImageSource = {
   templateId?: string
 }
 
+export type CropRect = {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export type ImageTransform = {
+  scale: number
+  offsetX: number
+  offsetY: number
+  rotation: number
+  crop: CropRect
+}
+
+export type ImageLayerSettings = {
+  name: string
+  visible: boolean
+  locked: boolean
+}
+
 export type ProjectState = {
   image: ImageSource | null
+  imageLayer: ImageLayerSettings
+  imageTransform: ImageTransform
   width: number
   height: number
   layers: Layer[]
   selectedLayerId: string | null
+  selectedLayerIds: string[]
   selection: 'image' | 'layer' | null
   filters: FilterSettings
   deepFry: DeepFrySettings
 }
 
 export type EditorTab = 'upload' | 'templates' | 'text' | 'stickers' | 'filters' | 'effects'
+
+export type TemplateCategory =
+  | 'Classic Memes'
+  | 'Reaction Memes'
+  | 'Two-Panel Memes'
+  | 'Three-Panel Memes'
+  | 'Brainrot'
+  | 'Custom'
 
 export type ExportOptions = {
   format: 'png' | 'jpeg'
@@ -97,4 +135,9 @@ export type FontOption = {
   label: string
   value: string
   bundled: boolean
+}
+
+export type GuideLines = {
+  vertical?: number
+  horizontal?: number
 }
