@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { useEditorStore } from '../store/editorStore'
 import type { Layer, ProjectState } from '../types/editor'
-import { ensureFontsLoaded, getStickerImageMap, measureLayerBounds, renderComposition } from '../utils/canvasRenderer'
+import { ensureFontsLoaded, getStickerImageMap, renderComposition } from '../utils/canvasRenderer'
 import { buildFilteredImage, type FilteredImageCache } from '../utils/imageFilters'
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -39,7 +39,6 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
     canvas: document.createElement('canvas'),
   })
   const stickerCacheRef = useRef<Map<string, HTMLImageElement>>(new Map())
-  const [selectedBounds, setSelectedBounds] = useState<{ width: number; height: number } | null>(null)
   const [isFileDragging, setIsFileDragging] = useState(false)
 
   useEffect(() => {
@@ -53,11 +52,6 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
       if (cancelled || !canvasRef.current) return
       stickerCacheRef.current = stickerImages
       renderComposition(canvasRef.current, project, filteredImage, stickerCacheRef.current)
-
-      const selected = project.layers.find((layer) => layer.id === project.selectedLayerId)
-      setSelectedBounds(
-        selected ? measureLayerBounds(selected, project.width, project.height) : null,
-      )
     }
     void render()
     return () => {
@@ -169,7 +163,6 @@ export const useCanvas = ({ canvasRef, displayScale, onUploadFile }: UseCanvasAr
 
   return {
     project,
-    selectedBounds,
     isFileDragging,
     startInteraction,
     clearSelection,
