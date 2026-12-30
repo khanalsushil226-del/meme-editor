@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { AlertCircle, Download, Loader2, X } from 'lucide-react'
 import { useEditorStore } from '../../store/editorStore'
 import type { ExportOptions } from '../../types/editor'
-import { renderProjectToCanvas } from '../../utils/canvasRenderer'
-import { downloadBlob, exportProjectImage } from '../../utils/exportImage'
+import { downloadBlob, exportProjectImage, renderProjectToCanvas } from '../../utils/exportImage'
 import { SectionTitle, Segmented, SliderField } from '../ui/Controls'
 
 const getBaseName = (name?: string): string => {
