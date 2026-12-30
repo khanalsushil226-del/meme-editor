@@ -1,13 +1,9 @@
 ﻿node_modules/
 dist/
-dist-ssr/
+.env
+.env.*
+.vscode/
 *.local
 *.log
 .DS_Store
-.vscode/*
-!.vscode/extensions.json
-.idea/
-.env
-.env.*
-!.env.example
 *.tsbuildinfo
